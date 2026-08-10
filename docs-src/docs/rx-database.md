@@ -168,7 +168,7 @@ myDb.$.subscribe(changeEvent => console.dir(changeEvent));
 ```
 
 ### exportJSON()
-Use this function to create a JSON export from every piece of data in every collection of this database. You can pass `true` as a parameter to decrypt the encrypted data fields of your document.
+Use this function to create a JSON export from every piece of data in every collection of this database. You can pass `true` as a parameter to decrypt the encrypted data fields of your document. An export can also be opened read-only in the [database viewer](./dbviewer.md), which is useful when you cannot reach the device that runs the database.
 
 
 Before `exportJSON()` and `importJSON()` can be used, you have to add the `json-dump` plugin.
