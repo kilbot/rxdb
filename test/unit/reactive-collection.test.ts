@@ -11,7 +11,8 @@ import {
 import {
     createRxDatabase,
     randomToken,
-    RxChangeEvent
+    RxChangeEvent,
+    RxChangeEventBulk
 } from '../../plugins/core/index.mjs';
 
 
@@ -215,6 +216,47 @@ describe('reactive-collection.test.js', () => {
             await AsyncTestUtil.waitUntil(() => emitted.length === 2);
             emitted.forEach(cE => assert.strictEqual(cE.operation, 'DELETE'));
             c.database.close();
+        });
+    });
+    describe('.$', () => {
+        describe('garbage collection', () => {
+            it('should not keep the emitted change event bulks in memory', async function () {
+                const gc = global.gc;
+                if (
+                    !gc ||
+                    config.storage.name.includes('random-delay')
+                ) {
+                    return;
+                }
+                this.timeout(60 * 1000);
+                const c = await humansCollection.create(0);
+
+                let emittedCount = 0;
+                const sub = c.$.subscribe(() => emittedCount++);
+                const weakRefs: WeakRef<RxChangeEventBulk<any>>[] = [];
+                const bulkSub = c.eventBulks$.subscribe(bulk => weakRefs.push(new WeakRef(bulk)));
+
+                for (let i = 0; i < 10; i++) {
+                    await c.bulkInsert(new Array(5).fill(0).map(() => schemaObjects.humanData()));
+                }
+                await AsyncTestUtil.waitUntil(() => emittedCount === 50);
+                assert.ok(weakRefs.length >= 10);
+
+                const intervalId = setInterval(() => gc(), 100);
+                try {
+                    await AsyncTestUtil.waitUntil(
+                        () => weakRefs.every(ref => !ref.deref()),
+                        10 * 1000,
+                        100
+                    );
+                } finally {
+                    clearInterval(intervalId);
+                }
+
+                sub.unsubscribe();
+                bulkSub.unsubscribe();
+                await c.database.close();
+            });
         });
     });
 });

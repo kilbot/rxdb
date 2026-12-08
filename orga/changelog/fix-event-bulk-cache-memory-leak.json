@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX memory leak: the change event bulks emitted through `RxCollection.$` and `RxDatabase.$` were kept in memory forever",
+    "links": [],
+    "priority": 5
+}
